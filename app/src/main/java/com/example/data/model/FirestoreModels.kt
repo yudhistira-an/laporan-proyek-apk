@@ -1,0 +1,185 @@
+package com.example.data.model
+
+import androidx.annotation.Keep
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.IgnoreExtraProperties
+import com.google.firebase.firestore.ServerTimestamp
+
+@Keep
+@IgnoreExtraProperties
+data class FirestoreProject(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val name: String = "",
+    val code: String = "",
+    val location: String = "",
+    val clientOrOwner: String = "",
+    val managerName: String = "",
+    val category: String = "",
+    val startDateMillis: Long = 0L,
+    val targetEndDateMillis: Long = 0L,
+    val budgetTotal: Double = 0.0,
+    val status: String = ProjectStatus.AKTIF.name,
+    val clientUpdatedAtMillis: Long = 0L,
+    val deleted: Boolean = false,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null,
+) {
+    fun toEntity(synced: Boolean = true): ProjectEntity = ProjectEntity(
+        id = id,
+        name = name,
+        code = code,
+        location = location,
+        clientOrOwner = clientOrOwner,
+        managerName = managerName,
+        category = category,
+        startDateMillis = startDateMillis.coerceAtLeast(0L),
+        targetEndDateMillis = targetEndDateMillis.coerceAtLeast(0L),
+        budgetTotal = budgetTotal.coerceAtLeast(0.0),
+        status = ProjectStatus.fromString(status).name,
+        createdAtMillis = createdAt?.toDate()?.time ?: clientUpdatedAtMillis,
+        updatedAtMillis = clientUpdatedAtMillis,
+        synced = synced,
+        deleted = deleted,
+    )
+}
+
+@Keep
+@IgnoreExtraProperties
+data class FirestoreReport(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val projectId: String = "",
+    val periodType: String = ReportPeriodType.HARIAN.name,
+    val reportDateMillis: Long = 0L,
+    val periodLabel: String = "",
+    val title: String = "",
+    val summaryWork: String = "",
+    val progressPercent: Long = 0L,
+    val targetNextPeriod: String = "",
+    val weatherOrCondition: String = FieldCondition.NORMAL.name,
+    val workerCount: Long = 0L,
+    val workHours: Double = 0.0,
+    val materialNotes: String = "",
+    val budgetSpentPeriod: Double = 0.0,
+    val blockers: String = "",
+    val safetyNotes: String = "",
+    val photoCount: Long = 0L,
+    val reporterName: String = "",
+    val status: String = ReportStatus.FINAL.name,
+    val clientUpdatedAtMillis: Long = 0L,
+    val deleted: Boolean = false,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null,
+) {
+    fun toEntity(existingLocalPhotoCsv: String = "", synced: Boolean = true): ReportEntity = ReportEntity(
+        id = id,
+        projectId = projectId,
+        periodType = ReportPeriodType.fromString(periodType).name,
+        reportDateMillis = reportDateMillis.coerceAtLeast(0L),
+        periodLabel = periodLabel,
+        title = title,
+        summaryWork = summaryWork,
+        progressPercent = progressPercent.toInt().coerceIn(0, 100),
+        targetNextPeriod = targetNextPeriod,
+        weatherOrCondition = FieldCondition.fromString(weatherOrCondition).name,
+        workerCount = workerCount.toInt().coerceIn(0, 100000),
+        workHours = workHours.coerceIn(0.0, 100000.0),
+        materialNotes = materialNotes,
+        budgetSpentPeriod = budgetSpentPeriod.coerceAtLeast(0.0),
+        blockers = blockers,
+        safetyNotes = safetyNotes,
+        photoUrisCsv = existingLocalPhotoCsv,
+        reporterName = reporterName,
+        status = ReportStatus.fromString(status).name,
+        createdAtMillis = createdAt?.toDate()?.time ?: clientUpdatedAtMillis,
+        updatedAtMillis = clientUpdatedAtMillis,
+        synced = synced,
+        deleted = deleted,
+    )
+}
+
+fun ProjectEntity.toFirestoreCreateMap(userId: String): Map<String, Any> = mapOf(
+    "userId" to userId,
+    "name" to name.trim().ifBlank { "Proyek" }.take(120),
+    "code" to code.trim().take(32),
+    "location" to location.trim().take(160),
+    "clientOrOwner" to clientOrOwner.trim().take(120),
+    "managerName" to managerName.trim().take(100),
+    "category" to category.trim().take(60),
+    "startDateMillis" to startDateMillis.coerceAtLeast(0L),
+    "targetEndDateMillis" to targetEndDateMillis.coerceAtLeast(0L),
+    "budgetTotal" to budgetTotal.coerceAtLeast(0.0),
+    "status" to ProjectStatus.fromString(status).name,
+    "clientUpdatedAtMillis" to updatedAtMillis.coerceAtLeast(0L),
+    "deleted" to deleted,
+    "createdAt" to FieldValue.serverTimestamp(),
+    "updatedAt" to FieldValue.serverTimestamp(),
+)
+
+fun ProjectEntity.toFirestoreUpdateMap(): Map<String, Any> = mapOf(
+    "name" to name.trim().ifBlank { "Proyek" }.take(120),
+    "code" to code.trim().take(32),
+    "location" to location.trim().take(160),
+    "clientOrOwner" to clientOrOwner.trim().take(120),
+    "managerName" to managerName.trim().take(100),
+    "category" to category.trim().take(60),
+    "startDateMillis" to startDateMillis.coerceAtLeast(0L),
+    "targetEndDateMillis" to targetEndDateMillis.coerceAtLeast(0L),
+    "budgetTotal" to budgetTotal.coerceAtLeast(0.0),
+    "status" to ProjectStatus.fromString(status).name,
+    "clientUpdatedAtMillis" to updatedAtMillis.coerceAtLeast(0L),
+    "deleted" to deleted,
+    "updatedAt" to FieldValue.serverTimestamp(),
+)
+
+fun ReportEntity.toFirestoreCreateMap(userId: String): Map<String, Any> = mapOf(
+    "userId" to userId,
+    "projectId" to projectId,
+    "periodType" to ReportPeriodType.fromString(periodType).name,
+    "reportDateMillis" to reportDateMillis.coerceAtLeast(0L),
+    "periodLabel" to periodLabel.trim().ifBlank { "Periode" }.take(80),
+    "title" to title.trim().ifBlank { "Laporan Proyek" }.take(160),
+    "summaryWork" to summaryWork.take(5000),
+    "progressPercent" to progressPercent.coerceIn(0, 100),
+    "targetNextPeriod" to targetNextPeriod.take(3000),
+    "weatherOrCondition" to FieldCondition.fromString(weatherOrCondition).name,
+    "workerCount" to workerCount.coerceIn(0, 100000),
+    "workHours" to workHours.coerceIn(0.0, 100000.0),
+    "materialNotes" to materialNotes.take(3000),
+    "budgetSpentPeriod" to budgetSpentPeriod.coerceAtLeast(0.0),
+    "blockers" to blockers.take(3000),
+    "safetyNotes" to safetyNotes.take(2000),
+    "photoCount" to photoUris.size.coerceIn(0, 50),
+    "reporterName" to reporterName.trim().take(100),
+    "status" to ReportStatus.fromString(status).name,
+    "clientUpdatedAtMillis" to updatedAtMillis.coerceAtLeast(0L),
+    "deleted" to deleted,
+    "createdAt" to FieldValue.serverTimestamp(),
+    "updatedAt" to FieldValue.serverTimestamp(),
+)
+
+fun ReportEntity.toFirestoreUpdateMap(): Map<String, Any> = mapOf(
+    "periodType" to ReportPeriodType.fromString(periodType).name,
+    "reportDateMillis" to reportDateMillis.coerceAtLeast(0L),
+    "periodLabel" to periodLabel.trim().ifBlank { "Periode" }.take(80),
+    "title" to title.trim().ifBlank { "Laporan Proyek" }.take(160),
+    "summaryWork" to summaryWork.take(5000),
+    "progressPercent" to progressPercent.coerceIn(0, 100),
+    "targetNextPeriod" to targetNextPeriod.take(3000),
+    "weatherOrCondition" to FieldCondition.fromString(weatherOrCondition).name,
+    "workerCount" to workerCount.coerceIn(0, 100000),
+    "workHours" to workHours.coerceIn(0.0, 100000.0),
+    "materialNotes" to materialNotes.take(3000),
+    "budgetSpentPeriod" to budgetSpentPeriod.coerceAtLeast(0.0),
+    "blockers" to blockers.take(3000),
+    "safetyNotes" to safetyNotes.take(2000),
+    "photoCount" to photoUris.size.coerceIn(0, 50),
+    "reporterName" to reporterName.trim().take(100),
+    "status" to ReportStatus.fromString(status).name,
+    "clientUpdatedAtMillis" to updatedAtMillis.coerceAtLeast(0L),
+    "deleted" to deleted,
+    "updatedAt" to FieldValue.serverTimestamp(),
+)

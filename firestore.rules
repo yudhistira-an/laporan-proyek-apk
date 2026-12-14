@@ -1,0 +1,149 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidProject(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.code is string && data.code.size() <= 32 &&
+             data.location is string && data.location.size() <= 160 &&
+             data.clientOrOwner is string && data.clientOrOwner.size() <= 120 &&
+             data.managerName is string && data.managerName.size() <= 100 &&
+             data.category is string && data.category.size() <= 60 &&
+             data.startDateMillis is int && data.startDateMillis >= 0 &&
+             data.targetEndDateMillis is int && data.targetEndDateMillis >= 0 &&
+             (data.budgetTotal is int || data.budgetTotal is float) && data.budgetTotal >= 0 &&
+             data.status is string && data.status in ['AKTIF', 'SELESAI', 'TERTUNDA'] &&
+             data.clientUpdatedAtMillis is int && data.clientUpdatedAtMillis >= 0 &&
+             data.deleted is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReport(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             isValidId(data.projectId) &&
+             data.periodType is string && data.periodType in ['HARIAN', 'MINGGUAN', 'BULANAN'] &&
+             data.reportDateMillis is int && data.reportDateMillis >= 0 &&
+             data.periodLabel is string && data.periodLabel.size() >= 1 && data.periodLabel.size() <= 80 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.summaryWork is string && data.summaryWork.size() <= 5000 &&
+             data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+             data.targetNextPeriod is string && data.targetNextPeriod.size() <= 3000 &&
+             data.weatherOrCondition is string && data.weatherOrCondition in ['CERAH', 'BERAWAN', 'HUJAN', 'NORMAL', 'DARURAT'] &&
+             data.workerCount is int && data.workerCount >= 0 && data.workerCount <= 100000 &&
+             (data.workHours is int || data.workHours is float) && data.workHours >= 0 && data.workHours <= 100000 &&
+             data.materialNotes is string && data.materialNotes.size() <= 3000 &&
+             (data.budgetSpentPeriod is int || data.budgetSpentPeriod is float) && data.budgetSpentPeriod >= 0 &&
+             data.blockers is string && data.blockers.size() <= 3000 &&
+             data.safetyNotes is string && data.safetyNotes.size() <= 2000 &&
+             data.photoCount is int && data.photoCount >= 0 && data.photoCount <= 50 &&
+             data.reporterName is string && data.reporterName.size() <= 100 &&
+             data.status is string && data.status in ['DRAFT', 'FINAL'] &&
+             data.clientUpdatedAtMillis is int && data.clientUpdatedAtMillis >= 0 &&
+             data.deleted is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(projectId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'code', 'location', 'clientOrOwner', 'managerName',
+                         'category', 'startDateMillis', 'targetEndDateMillis', 'budgetTotal',
+                         'status', 'clientUpdatedAtMillis', 'deleted', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'code', 'location', 'clientOrOwner', 'managerName',
+                         'category', 'startDateMillis', 'targetEndDateMillis', 'budgetTotal',
+                         'status', 'clientUpdatedAtMillis', 'deleted', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidProject(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       isValidProject(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'code', 'location', 'clientOrOwner', 'managerName',
+                         'category', 'startDateMillis', 'targetEndDateMillis', 'budgetTotal',
+                         'status', 'clientUpdatedAtMillis', 'deleted', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(projectId);
+    }
+
+    match /users/{userId}/reports/{reportId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(reportId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(reportId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'projectId', 'periodType', 'reportDateMillis', 'periodLabel',
+                         'title', 'summaryWork', 'progressPercent', 'targetNextPeriod',
+                         'weatherOrCondition', 'workerCount', 'workHours', 'materialNotes',
+                         'budgetSpentPeriod', 'blockers', 'safetyNotes', 'photoCount',
+                         'reporterName', 'status', 'clientUpdatedAtMillis', 'deleted',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'projectId', 'periodType', 'reportDateMillis', 'periodLabel',
+                         'title', 'summaryWork', 'progressPercent', 'targetNextPeriod',
+                         'weatherOrCondition', 'workerCount', 'workHours', 'materialNotes',
+                         'budgetSpentPeriod', 'blockers', 'safetyNotes', 'photoCount',
+                         'reporterName', 'status', 'clientUpdatedAtMillis', 'deleted',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidReport(incoming()) &&
+                       exists(/databases/$(database)/documents/users/$(userId)/projects/$(incoming().projectId));
+
+      allow update: if isOwner(userId) &&
+                       isValidId(reportId) &&
+                       isValidReport(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().projectId == existing().projectId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'periodType', 'reportDateMillis', 'periodLabel', 'title', 'summaryWork',
+                         'progressPercent', 'targetNextPeriod', 'weatherOrCondition', 'workerCount',
+                         'workHours', 'materialNotes', 'budgetSpentPeriod', 'blockers', 'safetyNotes',
+                         'photoCount', 'reporterName', 'status', 'clientUpdatedAtMillis', 'deleted',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(reportId);
+    }
+  }
+}

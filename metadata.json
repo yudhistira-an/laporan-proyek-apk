@@ -1,0 +1,6 @@
+{
+  "name": "Laporan Proyek",
+  "description": "Aplikasi laporan harian, mingguan, dan bulanan proyek yang lengkap, mudah digunakan, serta mendukung akses offline dan sinkronisasi online.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

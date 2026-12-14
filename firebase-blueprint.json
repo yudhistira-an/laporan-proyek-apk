@@ -1,0 +1,230 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Project",
+      "description": "A project tracked for daily, weekly, and monthly progress reports.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Project title."
+        },
+        "code": {
+          "type": "string",
+          "description": "Short project code or identifier."
+        },
+        "location": {
+          "type": "string",
+          "description": "Project site or location."
+        },
+        "clientOrOwner": {
+          "type": "string",
+          "description": "Client or project owner name."
+        },
+        "managerName": {
+          "type": "string",
+          "description": "Project manager name."
+        },
+        "category": {
+          "type": "string",
+          "description": "Project category."
+        },
+        "startDateMillis": {
+          "type": "integer",
+          "description": "Project start date in epoch milliseconds."
+        },
+        "targetEndDateMillis": {
+          "type": "integer",
+          "description": "Target end date in epoch milliseconds."
+        },
+        "budgetTotal": {
+          "type": "number",
+          "description": "Total project budget."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["AKTIF", "SELESAI", "TERTUNDA"],
+          "description": "Current project lifecycle status."
+        },
+        "clientUpdatedAtMillis": {
+          "type": "integer",
+          "description": "Client-side monotonic edit timestamp for offline-online conflict resolution."
+        },
+        "deleted": {
+          "type": "boolean",
+          "description": "Soft-delete tombstone flag for offline-first sync."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "code",
+        "location",
+        "clientOrOwner",
+        "managerName",
+        "category",
+        "startDateMillis",
+        "targetEndDateMillis",
+        "budgetTotal",
+        "status",
+        "clientUpdatedAtMillis",
+        "deleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProjectReport": {
+      "title": "ProjectReport",
+      "description": "A daily, weekly, or monthly project report belonging to a Project.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Parent project document ID."
+        },
+        "periodType": {
+          "type": "string",
+          "enum": ["HARIAN", "MINGGUAN", "BULANAN"],
+          "description": "Reporting cadence."
+        },
+        "reportDateMillis": {
+          "type": "integer",
+          "description": "Anchor date of the report in epoch milliseconds."
+        },
+        "periodLabel": {
+          "type": "string",
+          "description": "Human-readable reporting period label."
+        },
+        "title": {
+          "type": "string",
+          "description": "Report headline or title."
+        },
+        "summaryWork": {
+          "type": "string",
+          "description": "Summary of completed tasks and activities."
+        },
+        "progressPercent": {
+          "type": "integer",
+          "description": "Overall cumulative project progress percentage (0-100)."
+        },
+        "targetNextPeriod": {
+          "type": "string",
+          "description": "Planned activities for the next reporting period."
+        },
+        "weatherOrCondition": {
+          "type": "string",
+          "enum": ["CERAH", "BERAWAN", "HUJAN", "NORMAL", "DARURAT"],
+          "description": "Field weather or operational condition."
+        },
+        "workerCount": {
+          "type": "integer",
+          "description": "Number of workers deployed."
+        },
+        "workHours": {
+          "type": "number",
+          "description": "Total work hours logged."
+        },
+        "materialNotes": {
+          "type": "string",
+          "description": "Materials and equipment notes."
+        },
+        "budgetSpentPeriod": {
+          "type": "number",
+          "description": "Expenditure recorded during this reporting period."
+        },
+        "blockers": {
+          "type": "string",
+          "description": "Risks, obstacles, or blockers encountered."
+        },
+        "safetyNotes": {
+          "type": "string",
+          "description": "Safety (K3) and compliance notes."
+        },
+        "photoCount": {
+          "type": "integer",
+          "description": "Count of local photo attachments on device."
+        },
+        "reporterName": {
+          "type": "string",
+          "description": "Name of person filing the report."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["DRAFT", "FINAL"],
+          "description": "Report completion status."
+        },
+        "clientUpdatedAtMillis": {
+          "type": "integer",
+          "description": "Client-side monotonic edit timestamp for offline-online conflict resolution."
+        },
+        "deleted": {
+          "type": "boolean",
+          "description": "Soft-delete tombstone flag for offline-first sync."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "projectId",
+        "periodType",
+        "reportDateMillis",
+        "periodLabel",
+        "title",
+        "summaryWork",
+        "progressPercent",
+        "targetNextPeriod",
+        "weatherOrCondition",
+        "workerCount",
+        "workHours",
+        "materialNotes",
+        "budgetSpentPeriod",
+        "blockers",
+        "safetyNotes",
+        "photoCount",
+        "reporterName",
+        "status",
+        "clientUpdatedAtMillis",
+        "deleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "User-owned projects synced from the offline-first Room store."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ProjectReport" },
+      "description": "User-owned daily, weekly, and monthly reports linked to a parent project."
+    }
+  }
+}
